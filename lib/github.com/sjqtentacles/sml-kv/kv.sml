@@ -85,7 +85,9 @@ struct
     let
       val n = String.size s
 
-      (* read a decimal length terminated by ':'; returns (len, nextIndex) *)
+      (* read a decimal length terminated by ':'; returns (len, nextIndex).
+         A length above n can never be satisfied, so give up as soon as
+         acc * 10 + d > n; testing it by division cannot overflow `int`. *)
       fun readLen i =
         let
           fun go (j, acc, seen) =
@@ -94,7 +96,11 @@ struct
               let val c = String.sub (s, j)
               in if c = #":" then (if seen then SOME (acc, j + 1) else NONE)
                  else if Char.isDigit c
-                      then go (j + 1, acc * 10 + (Char.ord c - Char.ord #"0"), true)
+                      then
+                        let val d = Char.ord c - Char.ord #"0"
+                        in if acc > (n - d) div 10 then NONE
+                           else go (j + 1, acc * 10 + d, true)
+                        end
                  else NONE
               end
         in go (i, 0, false) end
@@ -104,7 +110,7 @@ struct
         case readLen i of
             NONE => NONE
           | SOME (len, j) =>
-              if len < 0 orelse j + len > n then NONE
+              if len > n - j then NONE   (* `j + len` could overflow *)
               else SOME (String.substring (s, j, len), j + len)
 
       fun go (i, acc) =
@@ -177,7 +183,8 @@ struct
         val start = lowerBound t lo
         val stop = lowerBound t hi
       in
-        List.tabulate (stop - start, fn j => Vector.sub (t, start + j))
+        if stop <= start then []   (* reversed bounds *)
+        else List.tabulate (stop - start, fn j => Vector.sub (t, start + j))
       end
 
     (* entries whose key has the given prefix, ascending *)

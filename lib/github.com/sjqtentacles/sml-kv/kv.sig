@@ -76,7 +76,8 @@ sig
     val toList   : t -> (string * string) list
     val keys     : t -> string list
     val size     : t -> int
-    (* entries with key in [lo, hi) (half-open), ascending; binary-searched *)
+    (* entries with key in [lo, hi) (half-open), ascending; binary-searched.
+       [] when hi <= lo *)
     val range    : t -> string * string -> (string * string) list
     (* entries whose key starts with the given prefix, ascending *)
     val prefix   : t -> string -> (string * string) list
