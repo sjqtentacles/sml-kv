@@ -180,14 +180,14 @@ examples/
   demo.sml  put/overwrite/delete/compact/encode/decode walkthrough
 test/
   harness.sml
-  test.sml  replay, tombstones, compaction, framing, SSTable (68 checks)
+  test.sml  replay, tombstones, compaction, framing, SSTable (85 checks)
   entry.sml / main.sml
 tools/polybuild
 ```
 
 ## Tests
 
-68 deterministic checks: last-write-wins replay, delete tombstones (and
+85 deterministic checks: last-write-wins replay, delete tombstones (and
 re-puts), sorted `keys`/`toList`, incremental `put`/`delete` matching `replay`,
 `fold`/`foldRange` in key order, minimal `compact` (verified `replay (compact
 l) = replay l` and idempotent), tombstone-aware `merge` (`replay (merge a b) =

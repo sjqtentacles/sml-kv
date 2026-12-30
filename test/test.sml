@@ -83,6 +83,20 @@ struct
                  (K.toList (K.replay (valOf (K.decode (K.encode bigLog))))
                   = K.toList (K.replay bigLog))
 
+      (* lengths at and past the end of the input, and past 32 and 63 bits *)
+      val () = section "decode: oversized lengths"
+      fun rejects s = check ("rejects " ^ s) ((K.decode s = NONE) handle _ => false)
+      val () = List.app rejects
+                 [ "D9999999999:", "D2147483647:", "D2147483648:", "D2147483640:x"
+                 , "D99999999999999999999999999:", "D9223372036854775807:"
+                 , "P1:a2147483640:", "D2:a", "D9:abcdefg", "D10:abcdefg" ]
+      val () = check "accepts exact length"
+                 (K.decode "D1:a" = SOME [K.Delete "a"])
+      val () = check "accepts exact two-digit length"
+                 (K.decode "D10:abcdefghij" = SOME [K.Delete "abcdefghij"])
+      val () = check "accepts zero length" (K.decode "D0:" = SOME [K.Delete ""])
+      val () = check "accepts leading zero" (K.decode "D01:a" = SOME [K.Delete "a"])
+
       (* -------------------- SSTable binary search -------------------- *)
       val () = section "Sstable: sorted block + binary search"
       val st = K.Sstable.fromLog bigLog   (* live: a=9, c=3 *)
@@ -157,6 +171,11 @@ struct
                  (List.length (K.Sstable.range sr ("","~")) = 5)
       val () = check "range empty"
                  (K.Sstable.range sr ("x","z") = [])
+      fun rangeIs name bounds expected =
+        check name ((K.Sstable.range sr bounds = expected) handle _ => false)
+      val () = rangeIs "range reversed (d, b)" ("d","b") []
+      val () = rangeIs "range reversed over everything" ("~","") []
+      val () = rangeIs "range with equal bounds" ("banana","banana") []
       val () = check "prefix ap"
                  (K.Sstable.prefix sr "ap" = [("apple","1"),("apricot","2")])
       val () = check "prefix none"
